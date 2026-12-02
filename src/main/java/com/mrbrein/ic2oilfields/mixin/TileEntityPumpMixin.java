@@ -6,6 +6,7 @@ import com.mrbrein.ic2oilfields.OilWorldData;
 
 import ic2.core.block.machine.tileentity.TileEntityMiner;
 import ic2.core.block.machine.tileentity.TileEntityPump;
+import ic2.core.block.TileEntityBlock;
 import ic2.core.util.LiquidUtil;
 import ic2.core.util.PumpUtil;
 
@@ -31,9 +32,6 @@ public abstract class TileEntityPumpMixin {
 
     @Shadow(remap = false)
     public int operationLength;
-
-    @Shadow(remap = false)
-    public abstract EnumFacing getFacing();
 
     /**
      * Replaces the IC2 pump algorithm for configured oil only.
@@ -64,7 +62,7 @@ public abstract class TileEntityPumpMixin {
         // Preserve IC2's adjacent tank/pipe behavior.
         if (miner == null) {
             TileEntity adjacent = world.getTileEntity(searchPos);
-            EnumFacing drainSide = this.getFacing().getOpposite();
+            EnumFacing drainSide = ((TileEntityBlock) (Object) this).getFacing().getOpposite();
             if (adjacent != null && LiquidUtil.isFluidTile(adjacent, drainSide)) {
                 return LiquidUtil.drainTile(adjacent, drainSide, Math.min(space, 1000), simulate);
             }
