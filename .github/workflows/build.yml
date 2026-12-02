@@ -1,0 +1,31 @@
+name: Build IC2 Oil Fields
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Set up Gradle 4.10.3
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '4.10.3'
+      - name: Build
+        run: gradle --no-daemon clean build
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: IC2-Oil-Fields-0.1.0
+          path: build/libs/*.jar
+          if-no-files-found: error
