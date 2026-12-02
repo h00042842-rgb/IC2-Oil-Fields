@@ -1,5 +1,8 @@
 name: Build IC2 Oil Fields
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main ]
@@ -29,3 +32,17 @@ jobs:
           name: IC2-Oil-Fields-0.1.0
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v0.1.0
+          target_commitish: ${{ github.sha }}
+          name: IC2 Oil Fields v0.1.0
+          body: |
+            Initial release for Minecraft Forge 1.12.2 and IndustrialCraft 2 Experimental.
+
+            Includes oil field generation, gradual source depletion by IC2 pumps, and timed oil consumption by semifluid generators.
+          files: build/libs/IC2-Oil-Fields-0.1.0.jar
+          fail_on_unmatched_files: true
+          make_latest: true
