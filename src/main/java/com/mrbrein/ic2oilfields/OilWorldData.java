@@ -83,7 +83,8 @@ public class OilWorldData extends WorldSavedData {
     public boolean shouldSearchForFlow(World world, BlockPos sourcePos) {
         Entry entry = getEntry("P", world, sourcePos);
         long now = world.getTotalWorldTime();
-        if (entry.lastFlowSearchTick == Long.MIN_VALUE || now - entry.lastFlowSearchTick >= 5L) {
+        // Connected BuildCraft oil deposits can be large; throttle the bounded BFS.
+        if (entry.lastFlowSearchTick == Long.MIN_VALUE || now - entry.lastFlowSearchTick >= 40L) {
             entry.lastFlowSearchTick = now;
             return true;
         }

@@ -22,7 +22,7 @@ public final class ModConfig {
         config.load();
 
         oilFluidName = config.getString("oilFluidName", "general",
-            "oil", "Fluid registry name supplied by the oil mod installed alongside IC2.");
+            "oil", "BuildCraft Energy raw crude-oil registry name. BuildCraft 7.99 registers it as 'oil'.");
         chunksPerDeposit = Math.max(1, config.getInt("chunksPerDeposit", "worldgen",
             100, 1, 10000, "Average number of chunks between oil deposits."));
         minDepositY = config.getInt("minDepositY", "worldgen",

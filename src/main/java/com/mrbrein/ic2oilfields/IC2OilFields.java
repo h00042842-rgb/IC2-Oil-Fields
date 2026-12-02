@@ -14,12 +14,12 @@ import zone.rong.mixinbooter.ILateMixinLoader;
     name = IC2OilFields.NAME,
     version = IC2OilFields.VERSION,
     acceptedMinecraftVersions = "[1.12.2]",
-    dependencies = "required-after:ic2;required-after:mixinbooter"
+    dependencies = "required-after:ic2;required-after:mixinbooter;after:buildcraftenergy"
 )
 public class IC2OilFields implements ILateMixinLoader {
     public static final String MODID = "ic2oilfields";
     public static final String NAME = "IC2 Oil Fields";
-    public static final String VERSION = "0.1.0";
+    public static final String VERSION = "0.4.0";
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {

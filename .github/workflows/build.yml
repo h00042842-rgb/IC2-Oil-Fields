@@ -29,24 +29,24 @@ jobs:
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: IC2-Oil-Fields-0.3.0
-          path: build/libs/IC2-Oil-Fields-0.3.0.jar
+          name: IC2-Oil-Fields-0.4.0
+          path: build/libs/IC2-Oil-Fields-0.4.0.jar
           if-no-files-found: error
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v0.3.0
+          tag_name: v0.4.0
           target_commitish: ${{ github.sha }}
-          name: IC2 Oil Fields v0.3.0
+          name: IC2 Oil Fields v0.4.0
           body: |
-            Flow-based oil extraction update for Minecraft Forge 1.12.2 and IC2 Experimental 2.8.222.
+            BuildCraft Energy oil-source detection and flow-search fix for Minecraft Forge 1.12.2.
 
-            - Requires MixinBooter 8.3.
-            - Replaces the IC2 TileEntityPump.pump() algorithm for configured oil.
-            - The pump extracts flowing oil blocks only; source blocks are not drained directly.
-            - One source yields 1000 mB over 25 active pumping days (1 mB per 600 active ticks).
-            - Other liquids and adjacent fluid handlers retain normal IC2 behavior.
-          files: build/libs/IC2-Oil-Fields-0.3.0.jar
+            - IC2 2.8.222 is not the oil fluid provider; BuildCraft Energy registers raw oil as "oil".
+            - The pump searches the connected oil body, not only a 7-block area around a source.
+            - Generated deposits now contain actual flowing fluid levels as well as independent source blocks.
+            - The IC2 pump collects flowing oil only; source blocks remain until 1000 mB are extracted over 25 active pump days.
+            - MixinBooter 8.3.
+          files: build/libs/IC2-Oil-Fields-0.4.0.jar
           fail_on_unmatched_files: true
           make_latest: true

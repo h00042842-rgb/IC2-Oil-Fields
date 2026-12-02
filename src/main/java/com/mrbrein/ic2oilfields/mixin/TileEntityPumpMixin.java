@@ -95,7 +95,7 @@ public abstract class TileEntityPumpMixin {
             }
 
             if (flowPos == null && data.shouldSearchForFlow(world, sourcePos)) {
-                flowPos = OilHelper.findFlowingOil(world, sourcePos, 7);
+                flowPos = OilHelper.findFlowingOil(world, sourcePos, 48);
                 if (flowPos != null) {
                     int flowCapacity = OilHelper.getFlowCapacityMb(world, flowPos);
                     data.setFlowTarget(world, sourcePos, flowPos, flowCapacity);
