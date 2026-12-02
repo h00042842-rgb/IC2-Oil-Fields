@@ -5,7 +5,7 @@ import java.io.File;
 import net.minecraftforge.common.config.Configuration;
 
 public final class ModConfig {
-    public static String oilFluidName = "ic2oil";
+    public static String oilFluidName = "oil";
     public static int chunksPerDeposit = 100;
     public static int minDepositY = 12;
     public static int maxDepositY = 38;
@@ -22,7 +22,7 @@ public final class ModConfig {
         config.load();
 
         oilFluidName = config.getString("oilFluidName", "general",
-            "ic2oil", "Fluid registry name used by IC2 Experimental.");
+            "oil", "Fluid registry name supplied by the oil mod installed alongside IC2.");
         chunksPerDeposit = Math.max(1, config.getInt("chunksPerDeposit", "worldgen",
             100, 1, 10000, "Average number of chunks between oil deposits."));
         minDepositY = config.getInt("minDepositY", "worldgen",

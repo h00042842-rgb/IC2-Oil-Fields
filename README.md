@@ -1,20 +1,26 @@
 # IC2 Oil Fields
 
-Finite IC2 oil deposits and oil extraction rules for Minecraft 1.12.2 / Forge.
+Finite oil deposits and flowing-oil extraction for Minecraft 1.12.2 / Forge.
 
 ## Requirements
 - Minecraft 1.12.2
 - Minecraft Forge 14.23.5.2860
 - IndustrialCraft 2 Experimental 2.8.222-ex112
 - MixinBooter 8.3
+- A mod that registers the oil fluid used in the world
+
+## Oil fluid name
+IC2 Experimental 2.8.222-ex112 does not register an oil fluid. This addon integrates with the oil fluid supplied by another installed mod. The default Forge fluid registry name is `oil`; change `oilFluidName` in `config/ic2oilfields.cfg` if your oil mod uses a different registry name.
 
 ## Features
-- World generation of underground oil reservoirs with vertical oil columns and surface seeps.
-- Uses the existing IC2 oil fluid (default registry name: `ic2oil`).
+- Generates underground oil reservoirs with vertical oil columns and surface seeps using the configured oil block.
 - Each oil source block represents 1000 mB.
-- IC2 Pump: a source takes 25 active pumping days (600,000 game ticks) to deplete. The source block is replaced with a depleted-oil marker instead of being deleted. Pauses do not count.
-- IC2 Semifluid Generator: 1000 mB of IC2 oil lasts 30 active generator days (720,000 game ticks). EU production is not modified; only oil consumption is throttled. Other fuels are untouched.
-- Pump and generator progress is saved in the world.
+- IC2 pump oil mode uses a replacement `TileEntityPump.pump()` algorithm: it finds and removes flowing oil blocks only; it never directly drains an oil source.
+- One active oil source yields 1 mB per 600 active pumping ticks. A source is depleted after 1000 mB / 600,000 active ticks (25 in-game days).
+- Depleted source blocks are replaced by the addon depleted-oil marker.
+- Pump progress and flowing-block progress are saved in world data.
+- Non-oil liquids and adjacent fluid handlers keep their normal IC2 pump behavior.
+- Semifluid generator oil use remains 1 mB per 720 active generator ticks (30 in-game days per 1000 mB); EU output is unchanged.
 
 ## Build
 Use Java 8 and Gradle 4.10.3:
@@ -23,10 +29,7 @@ Use Java 8 and Gradle 4.10.3:
 gradle --no-daemon clean build
 ```
 
-The JAR is written to `build/libs/IC2-Oil-Fields-0.2.0.jar`.
+The reobfuscated JAR is written to `build/libs/IC2-Oil-Fields-0.3.0.jar`.
 
 ## Configuration
-The file `config/ic2oilfields.cfg` is created on first launch. It controls the IC2 oil fluid registry name and world-generation frequency / size / depth.
-
-## Notes
-This addon intentionally targets IC2 Experimental 2.8.222-ex112 and MixinBooter 8.3. It does not bundle IC2 or MixinBooter.
+The file `config/ic2oilfields.cfg` is created on first launch. It controls the oil fluid registry name and world-generation frequency / size / depth.

@@ -14,7 +14,10 @@ import net.minecraftforge.common.util.Constants;
 
 public class OilWorldData extends WorldSavedData {
     private static final String DATA_NAME = "ic2oilfields_state";
+
     public static final long PUMP_ACTIVE_TICKS = 25L * 24000L;
+    public static final int PUMP_MILLIBUCKETS = 1000;
+    public static final int PUMP_TICKS_PER_MB = (int) (PUMP_ACTIVE_TICKS / PUMP_MILLIBUCKETS);
     public static final int GENERATOR_TICKS_PER_MB = 30 * 24000 / 1000;
 
     private final Map<String, Entry> entries = new HashMap<String, Entry>();
@@ -27,6 +30,7 @@ public class OilWorldData extends WorldSavedData {
         if (world == null || world.isRemote || !(world instanceof WorldServer)) {
             return null;
         }
+
         MapStorage storage = ((WorldServer) world).getPerWorldStorage();
         OilWorldData data = (OilWorldData) storage.getOrLoadData(OilWorldData.class, DATA_NAME);
         if (data == null) {
@@ -36,36 +40,121 @@ public class OilWorldData extends WorldSavedData {
         return data;
     }
 
-    public boolean advancePump(World world, BlockPos pos) {
-        Entry entry = getEntry("P", world, pos);
-        if (entry.depleted) {
-            return true;
+    public boolean isPumpSourceDepleted(World world, BlockPos sourcePos) {
+        Entry entry = getEntry("P", world, sourcePos);
+        return entry.depleted || entry.extractedMb >= PUMP_MILLIBUCKETS;
+    }
+
+    public BlockPos getFlowTarget(World world, BlockPos sourcePos) {
+        Entry entry = getEntry("P", world, sourcePos);
+        return entry.hasFlowTarget
+            ? new BlockPos(entry.flowX, entry.flowY, entry.flowZ)
+            : null;
+    }
+
+    public void setFlowTarget(World world, BlockPos sourcePos, BlockPos flowPos, int flowCapacityMb) {
+        Entry entry = getEntry("P", world, sourcePos);
+        if (entry.hasFlowTarget
+            && entry.flowX == flowPos.getX()
+            && entry.flowY == flowPos.getY()
+            && entry.flowZ == flowPos.getZ()) {
+            return;
         }
 
-        long now = world.getTotalWorldTime();
-        if (entry.lastPumpTick < 0L) {
-            entry.lastPumpTick = now;
-        } else {
-            long delta = now - entry.lastPumpTick;
-            // A pump operation is normally completed every 20 ticks. A longer gap means it was paused.
-            if (delta > 0L && delta <= 40L) {
-                entry.progress += delta;
-            }
-            entry.lastPumpTick = now;
-        }
+        entry.hasFlowTarget = true;
+        entry.flowX = flowPos.getX();
+        entry.flowY = flowPos.getY();
+        entry.flowZ = flowPos.getZ();
+        entry.flowCapacityMb = Math.max(1, Math.min(1000, flowCapacityMb));
+        entry.flowDrainedMb = 0;
+        markDirty();
+    }
 
-        if (entry.progress >= PUMP_ACTIVE_TICKS) {
-            entry.depleted = true;
+    public void clearFlowTarget(World world, BlockPos sourcePos) {
+        Entry entry = getEntry("P", world, sourcePos);
+        if (entry.hasFlowTarget || entry.flowDrainedMb != 0) {
+            entry.hasFlowTarget = false;
+            entry.flowDrainedMb = 0;
+            entry.flowCapacityMb = 1000;
             markDirty();
+        }
+    }
+
+    public boolean shouldSearchForFlow(World world, BlockPos sourcePos) {
+        Entry entry = getEntry("P", world, sourcePos);
+        long now = world.getTotalWorldTime();
+        if (entry.lastFlowSearchTick == Long.MIN_VALUE || now - entry.lastFlowSearchTick >= 5L) {
+            entry.lastFlowSearchTick = now;
             return true;
         }
-        markDirtyPeriodically(world, entry);
         return false;
     }
 
-    public boolean isPumpDepleted(World world, BlockPos pos) {
-        Entry entry = getEntry("P", world, pos);
-        return entry.depleted;
+    /**
+     * Advances only while the pump completes real extraction operations and a flowing oil
+     * block is still present. Each 600 active world ticks yield exactly 1 mB.
+     */
+    public boolean advanceFlowExtraction(World world, BlockPos sourcePos, BlockPos flowPos,
+                                          int operationLength) {
+        Entry entry = getEntry("P", world, sourcePos);
+        if (entry.depleted || entry.extractedMb >= PUMP_MILLIBUCKETS
+            || !OilHelper.isOilSource(world, sourcePos)
+            || !OilHelper.isFlowingOil(world, flowPos)) {
+            return false;
+        }
+
+        if (!entry.hasFlowTarget
+            || entry.flowX != flowPos.getX()
+            || entry.flowY != flowPos.getY()
+            || entry.flowZ != flowPos.getZ()) {
+            setFlowTarget(world, sourcePos, flowPos, OilHelper.getFlowCapacityMb(world, flowPos));
+        }
+
+        long now = world.getTotalWorldTime();
+        long elapsed;
+        if (entry.lastPumpTick < 0L) {
+            elapsed = Math.max(1, Math.min(40, operationLength));
+        } else {
+            elapsed = now - entry.lastPumpTick;
+        }
+        entry.lastPumpTick = now;
+
+        // A gap larger than two normal pump cycles means the pump was paused.
+        if (elapsed > 0L && elapsed <= 40L) {
+            entry.progress += elapsed;
+        }
+
+        if (entry.progress < PUMP_TICKS_PER_MB) {
+            if (now % 20L == 0L) {
+                markDirty();
+            }
+            return false;
+        }
+
+        entry.progress -= PUMP_TICKS_PER_MB;
+        entry.extractedMb++;
+        entry.flowDrainedMb++;
+
+        if (entry.flowDrainedMb >= entry.flowCapacityMb) {
+            if (OilHelper.isFlowingOil(world, flowPos)) {
+                world.setBlockToAir(flowPos);
+            }
+            entry.hasFlowTarget = false;
+            entry.flowDrainedMb = 0;
+            entry.flowCapacityMb = 1000;
+        }
+
+        if (entry.extractedMb >= PUMP_MILLIBUCKETS) {
+            entry.depleted = true;
+            if (OilHelper.isOilSource(world, sourcePos)) {
+                world.setBlockState(sourcePos, ModBlocks.DEPLETED_OIL.getDefaultState(), 3);
+            }
+            entry.hasFlowTarget = false;
+            entry.flowDrainedMb = 0;
+        }
+
+        markDirty();
+        return true;
     }
 
     public boolean advanceGenerator(World world, BlockPos pos) {
@@ -76,7 +165,9 @@ public class OilWorldData extends WorldSavedData {
             markDirty();
             return true;
         }
-        markDirtyPeriodically(world, entry);
+        if (world.getTotalWorldTime() % 20L == 0L) {
+            markDirty();
+        }
         return false;
     }
 
@@ -92,38 +183,65 @@ public class OilWorldData extends WorldSavedData {
         return entry;
     }
 
-    private void markDirtyPeriodically(World world, Entry entry) {
-        long now = world.getTotalWorldTime();
-        if (now % 20L == 0L) {
-            markDirty();
-        }
-    }
-
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         entries.clear();
         NBTTagList list = nbt.getTagList("entries", Constants.NBT.TAG_COMPOUND);
+
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound tag = list.getCompoundTagAt(i);
+            String key = tag.getString("key");
             Entry entry = new Entry();
-            entry.progress = tag.getLong("progress");
-            entry.lastPumpTick = tag.getLong("lastPumpTick");
+            long savedProgress = tag.getLong("progress");
+
+            // Migrate pump progress saved by previous addon builds.
+            if (key.startsWith("P:") && !tag.hasKey("extractedMb")) {
+                entry.extractedMb = (int) Math.min(PUMP_MILLIBUCKETS,
+                    savedProgress / PUMP_TICKS_PER_MB);
+                entry.progress = savedProgress % PUMP_TICKS_PER_MB;
+            } else {
+                entry.progress = savedProgress;
+                entry.extractedMb = tag.getInteger("extractedMb");
+            }
+
+            entry.lastPumpTick = tag.hasKey("lastPumpTick")
+                ? tag.getLong("lastPumpTick") : -1L;
             entry.depleted = tag.getBoolean("depleted");
-            entries.put(tag.getString("key"), entry);
+            entry.hasFlowTarget = tag.getBoolean("hasFlowTarget");
+            entry.flowX = tag.getInteger("flowX");
+            entry.flowY = tag.getInteger("flowY");
+            entry.flowZ = tag.getInteger("flowZ");
+            entry.flowCapacityMb = tag.hasKey("flowCapacityMb")
+                ? Math.max(1, Math.min(1000, tag.getInteger("flowCapacityMb"))) : 1000;
+            entry.flowDrainedMb = tag.getInteger("flowDrainedMb");
+            entry.lastFlowSearchTick = tag.hasKey("lastFlowSearchTick")
+                ? tag.getLong("lastFlowSearchTick") : Long.MIN_VALUE;
+            entries.put(key, entry);
         }
     }
 
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
         NBTTagList list = new NBTTagList();
+
         for (Map.Entry<String, Entry> mapEntry : entries.entrySet()) {
+            Entry entry = mapEntry.getValue();
             NBTTagCompound tag = new NBTTagCompound();
             tag.setString("key", mapEntry.getKey());
-            tag.setLong("progress", mapEntry.getValue().progress);
-            tag.setLong("lastPumpTick", mapEntry.getValue().lastPumpTick);
-            tag.setBoolean("depleted", mapEntry.getValue().depleted);
+            tag.setLong("progress", entry.progress);
+            tag.setInteger("extractedMb", entry.extractedMb);
+            tag.setLong("lastPumpTick", entry.lastPumpTick);
+            tag.setBoolean("depleted", entry.depleted);
+            tag.setBoolean("hasFlowTarget", entry.hasFlowTarget);
+            tag.setInteger("flowX", entry.flowX);
+            tag.setInteger("flowY", entry.flowY);
+            tag.setInteger("flowZ", entry.flowZ);
+            tag.setInteger("flowCapacityMb", entry.flowCapacityMb);
+            tag.setInteger("flowDrainedMb", entry.flowDrainedMb);
+            tag.setLong("lastFlowSearchTick", entry.lastFlowSearchTick);
             list.appendTag(tag);
         }
+
         nbt.setTag("entries", list);
         return nbt;
     }
@@ -131,6 +249,14 @@ public class OilWorldData extends WorldSavedData {
     private static final class Entry {
         private long progress;
         private long lastPumpTick = -1L;
+        private long lastFlowSearchTick = Long.MIN_VALUE;
+        private int extractedMb;
         private boolean depleted;
+        private boolean hasFlowTarget;
+        private int flowX;
+        private int flowY;
+        private int flowZ;
+        private int flowCapacityMb = 1000;
+        private int flowDrainedMb;
     }
 }
