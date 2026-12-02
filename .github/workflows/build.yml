@@ -24,31 +24,27 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '4.10.3'
-      - name: Inspect IC2 pump bytecode
-        run: |
-          gradle --no-daemon -q dependencies --configuration compileClasspath
-          IC2_JAR=$(find "$HOME/.gradle/caches/modules-2/files-2.1/net.industrial-craft/industrialcraft-2/2.8.222-ex112" -name '*.jar' | head -n 1)
-          echo "Using IC2 jar: $IC2_JAR"
-          javap -classpath "$IC2_JAR" -p -c ic2.core.block.machine.tileentity.TileEntityPump
       - name: Build
         run: gradle --no-daemon clean build
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: IC2-Oil-Fields-0.1.0
-          path: build/libs/*.jar
+          name: IC2-Oil-Fields-0.2.0
+          path: build/libs/IC2-Oil-Fields-0.2.0.jar
           if-no-files-found: error
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v0.1.0
+          tag_name: v0.2.0
           target_commitish: ${{ github.sha }}
-          name: IC2 Oil Fields v0.1.0
+          name: IC2 Oil Fields v0.2.0
           body: |
-            Initial release for Minecraft Forge 1.12.2 and IndustrialCraft 2 Experimental.
+            Bugfix release for Minecraft Forge 1.12.2 and IndustrialCraft 2 Experimental.
 
-            Includes oil field generation, gradual source depletion by IC2 pumps, and timed oil consumption by semifluid generators.
-          files: build/libs/IC2-Oil-Fields-0.1.0.jar
+            - Requires MixinBooter 8.3.
+            - Fixes IC2 2.8.222 pump integration by intercepting LiquidUtil.drainBlock, preventing premature removal of oil sources.
+            - Oil source depletion still takes 25 active pumping days; the final 1000 mB is transferred once and the block becomes depleted.
+          files: build/libs/IC2-Oil-Fields-0.2.0.jar
           fail_on_unmatched_files: true
           make_latest: true

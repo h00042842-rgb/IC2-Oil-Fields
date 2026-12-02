@@ -23,12 +23,10 @@ Use Java 8 and Gradle 4.10.3:
 gradle --no-daemon clean build
 ```
 
-The JAR is written to `build/libs/IC2-Oil-Fields-0.1.0.jar`.
-
-GitHub Actions builds the project on pushes and manual workflow runs and publishes the JAR as an artifact.
+The JAR is written to `build/libs/IC2-Oil-Fields-0.2.0.jar`.
 
 ## Configuration
 The file `config/ic2oilfields.cfg` is created on first launch. It controls the IC2 oil fluid registry name and world-generation frequency / size / depth.
 
 ## Notes
-This addon intentionally targets IC2 Experimental 2.8.222-ex112. It does not bundle IC2 or MixinBooter.
+This addon intentionally targets IC2 Experimental 2.8.222-ex112 and MixinBooter 8.3. It does not bundle IC2 or MixinBooter.
