@@ -34,11 +34,13 @@ minecraft {
 
 repositories {
     maven { url = 'https://maven.cleanroommc.com' }
+    maven { url = 'https://maven.ic2.player.to/' }
     mavenCentral()
 }
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
+    compileOnly 'net.industrial-craft:industrialcraft-2:2.8.222-ex112:dev'
     compileOnly('zone.rong:mixinbooter:8.6') {
         transitive = false
     }
