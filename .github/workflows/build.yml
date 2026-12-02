@@ -24,6 +24,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '4.10.3'
+      - name: Inspect IC2 pump bytecode
+        run: |
+          gradle --no-daemon -q dependencies --configuration compileClasspath
+          IC2_JAR=$(find "$HOME/.gradle/caches/modules-2/files-2.1/net.industrial-craft/industrialcraft-2/2.8.222-ex112" -name '*.jar' | head -n 1)
+          echo "Using IC2 jar: $IC2_JAR"
+          javap -classpath "$IC2_JAR" -p -c ic2.core.block.machine.tileentity.TileEntityPump
       - name: Build
         run: gradle --no-daemon clean build
       - name: Upload JAR
