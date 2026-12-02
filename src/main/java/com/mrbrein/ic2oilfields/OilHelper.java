@@ -5,6 +5,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.IFluidBlock;
+import net.minecraftforge.fluids.FluidRegistry;
 
 public final class OilHelper {
     private OilHelper() { }
@@ -14,6 +15,10 @@ public final class OilHelper {
             && ModConfig.oilFluidName != null
             && !ModConfig.oilFluidName.trim().isEmpty()
             && ModConfig.oilFluidName.equalsIgnoreCase(fluid.getName());
+    }
+
+    public static Fluid getOilFluid() {
+        return ModConfig.oilFluidName == null ? null : FluidRegistry.getFluid(ModConfig.oilFluidName);
     }
 
     public static Fluid getFluidAt(World world, BlockPos pos) {
@@ -80,7 +85,7 @@ public final class OilHelper {
                             continue;
                         }
                         if (isFlowingOil(world, cursor)) {
-                            return cursor.toImmutable();
+                            return new BlockPos(cursor);
                         }
                     }
                 }
