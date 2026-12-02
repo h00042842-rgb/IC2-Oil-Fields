@@ -6,7 +6,7 @@ Finite IC2 oil deposits and oil extraction rules for Minecraft 1.12.2 / Forge.
 - Minecraft 1.12.2
 - Minecraft Forge 14.23.5.2860
 - IndustrialCraft 2 Experimental 2.8.222-ex112
-- MixinBooter 8.6 or compatible 1.12.2 build
+- MixinBooter 8.3
 
 ## Features
 - World generation of underground oil reservoirs with vertical oil columns and surface seeps.
