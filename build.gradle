@@ -41,10 +41,10 @@ repositories {
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
     compileOnly 'net.industrial-craft:industrialcraft-2:2.8.222-ex112:dev'
-    compileOnly('zone.rong:mixinbooter:8.6') {
+    compileOnly('zone.rong:mixinbooter:8.3') {
         transitive = false
     }
-    annotationProcessor('zone.rong:mixinbooter:8.6') {
+    annotationProcessor('zone.rong:mixinbooter:8.3') {
         transitive = false
     }
     annotationProcessor 'org.ow2.asm:asm-debug-all:5.2'
