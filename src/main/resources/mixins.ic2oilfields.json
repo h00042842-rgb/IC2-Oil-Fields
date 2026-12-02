@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.7.11",
+  "package": "com.mrbrein.ic2oilfields.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "refmap": "mixins.ic2oilfields.refmap.json",
+  "mixins": [
+    "TileEntityPumpMixin"
+  ],
+  "client": [],
+  "server": []
+}
