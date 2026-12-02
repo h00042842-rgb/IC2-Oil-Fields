@@ -4,6 +4,7 @@ import com.mrbrein.ic2oilfields.ModBlocks;
 import com.mrbrein.ic2oilfields.OilHelper;
 import com.mrbrein.ic2oilfields.OilWorldData;
 
+import ic2.core.block.machine.tileentity.TileEntityPump;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
@@ -13,22 +14,21 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(targets = "ic2.core.block.machine.tileentity.TileEntityPump", remap = false)
+@Mixin(value = TileEntityPump.class, remap = false)
 public abstract class TileEntityPumpMixin {
 
     @Redirect(
         method = "pump",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraftforge/fluids/IFluidBlock;drain(Lnet/minecraft/world/World;IIIZ)Lnet/minecraftforge/fluids/FluidStack;"
+            target = "Lnet/minecraftforge/fluids/IFluidBlock;drain(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Z)Lnet/minecraftforge/fluids/FluidStack;"
         )
     )
     private FluidStack ic2oilfields$waitForOilReserve(IFluidBlock fluidBlock,
-                                                       World world, int x, int y, int z,
+                                                       World world, BlockPos pos,
                                                        boolean doDrain) {
-        BlockPos pos = new BlockPos(x, y, z);
         if (!doDrain || !OilHelper.isOilBlock(world, pos) || world.isRemote) {
-            return fluidBlock.drain(world, x, y, z, doDrain);
+            return fluidBlock.drain(world, pos, doDrain);
         }
 
         OilWorldData data = OilWorldData.get(world);
@@ -43,11 +43,10 @@ public abstract class TileEntityPumpMixin {
         method = "pump",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/World;setBlockToAir(III)Z"
+            target = "Lnet/minecraft/world/World;setBlockToAir(Lnet/minecraft/util/math/BlockPos;)Z"
         )
     )
-    private boolean ic2oilfields$keepDepletedSource(World world, int x, int y, int z) {
-        BlockPos pos = new BlockPos(x, y, z);
+    private boolean ic2oilfields$keepDepletedSource(World world, BlockPos pos) {
         if (OilHelper.isOilBlock(world, pos) && !world.isRemote) {
             OilWorldData data = OilWorldData.get(world);
             if (data != null && data.isPumpDepleted(world, pos)) {
@@ -56,6 +55,6 @@ public abstract class TileEntityPumpMixin {
             }
             return false;
         }
-        return world.setBlockToAir(x, y, z);
+        return world.setBlockToAir(pos);
     }
 }
