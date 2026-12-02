@@ -39,8 +39,15 @@ repositories {
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
-    compileOnly 'zone.rong:mixinbooter:8.6'
-    annotationProcessor 'zone.rong:mixinbooter:8.6'
+    compileOnly('zone.rong:mixinbooter:8.6') {
+        transitive = false
+    }
+    annotationProcessor('zone.rong:mixinbooter:8.6') {
+        transitive = false
+    }
+    annotationProcessor 'org.ow2.asm:asm-debug-all:5.2'
+    annotationProcessor 'com.google.guava:guava:32.1.2-jre'
+    annotationProcessor 'com.google.code.gson:gson:2.8.9'
 }
 
 processResources {
