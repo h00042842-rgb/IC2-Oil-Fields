@@ -1,0 +1,13 @@
+[
+  {
+    "modid": "ic2oilfields",
+    "name": "IC2 Oil Fields",
+    "description": "Finite IC2 oil deposits, pump depletion and controlled oil consumption.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "https://github.com/h00042842-rgb/IC2-Oil-Fields",
+    "authorList": ["Mr.Brein"],
+    "credits": "IndustrialCraft 2 addon",
+    "dependencies": ["ic2", "mixinbooter"]
+  }
+]
